@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+
+{% block title %}Recepción de Paquetes{% endblock %}
+
+{% block content %}
+<h1 class="mb-4 text-center">Recepción de Paquetes</h1>
+
+<!-- Filtros -->
+<form method="get" class="row g-3 mb-4">
+    <div class="col-md-3">
+        <input type="text" name="q" class="form-control" placeholder="Buscar en comentarios">
+    </div>
+    <div class="col-md-3">
+        <input type="text" name="empresa" class="form-control" placeholder="Buscar empresa">
+    </div>
+    <div class="col-md-2">
+        <input type="date" name="desde" class="form-control">
+    </div>
+    <div class="col-md-2">
+        <input type="date" name="hasta" class="form-control">
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-secondary w-100">Filtrar</button>
+    </div>
+</form>
+
+<!-- Form recepción -->
+<form method="post" enctype="multipart/form-data" class="mb-4" id="recepcion-form">
+    {% csrf_token %}
+    <input type="file" name="etiqueta" id="etiqueta-input" style="display:none;" accept="image/*">
+    <div class="row justify-content-center">
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Empresa de mensajería <button type="button" class="btn btn-sm btn-outline-secondary" onclick="agregarEmpresa()">+</button></label>
+            <input type="text" name="empresa" class="form-control" required id="empresa-form-select" list="empresas-list">
+            <datalist id="empresas-list"></datalist>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Comentarios de recepción</label>
+            <textarea name="comentarios_recepcion" class="form-control" required></textarea>
+        </div>
+    </div>
+    <div class="mb-3 d-flex justify-content-center">
+        <button type="button" class="btn btn-primary me-2" onclick="abrirCamara()">Capturar Etiqueta</button>
+        <button type="submit" class="btn btn-success">Recibir paquete</button>
+    </div>
+</form>
+
+<h2 class="text-center">Paquetes pendientes de entrega</h2>
+<form action="{% url 'entregar_multi' %}" method="post">
+    {% csrf_token %}
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Empresa</th>
+                <th>Etiqueta</th>
+                <th>Comentarios</th>
+                <th>Fecha recepción</th>
+                <th>Seleccionar</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in paquetes %}
+            <tr>
+                <td>{{ p.id }}</td>
+                <td>{{ p.empresa }}</td>
+                <td><img src="{{ p.etiqueta.url }}" alt="Etiqueta" width="40" height="40" style="cursor:pointer;" onclick="mostrarImagen('{{ p.etiqueta.url }}')"></td>
+                <td>{{ p.comentarios_recepcion }}</td>
+                <td>{{ p.fecha_recepcion }}</td>
+                <td><input type="checkbox" name="paquetes" value="{{ p.id }}"></td>
+                <td><a href="{% url 'entrega' p.id %}" class="btn btn-sm btn-warning">Entregar</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7">No hay paquetes pendientes</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <button type="submit" class="btn btn-warning mt-3">Entregar Seleccionados</button>
+</form>
+
+<!-- Modal para cámara -->
+<div class="modal fade" id="camaraModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Capturar Etiqueta</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div id="camera-container" style="width: 400px; height: 600px; border: 3px solid #000; position: relative; margin: 0 auto;">
+                            <video id="video" width="400" height="600" autoplay style="object-fit: cover; position: absolute; top: 0; left: 0;"></video>
+                            
+                            <canvas id="canvas" width="400" height="600" style="display:none; object-fit: cover; position: absolute; top: 0; left: 0;"></canvas>
+                            
+                            <img id="preview" width="400" height="600" style="display:none; object-fit: cover; position: absolute; top: 0; left: 0;">
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4 d-flex flex-column justify-content-center align-items-center">
+                        <button type="button" class="btn btn-secondary btn-lg mb-3 w-75" id="btn-capturar" onclick="capturar()">Capturar</button>
+                        <button type="button" class="btn btn-warning btn-lg mb-3 w-75" id="btn-repetir" onclick="repetir()" disabled>Repetir</button>
+                        <button type="button" class="btn btn-success btn-lg mb-3 w-75" id="btn-aceptar" onclick="aceptar()" disabled>Aceptar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para imagen grande -->
+<div class="modal fade" id="imagenModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-body text-center">
+                <img id="imagenGrande" src="" style="width:400px; height:auto;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let stream;
+let canvas = document.getElementById('canvas');
+let video = document.getElementById('video');
+let preview = document.getElementById('preview');
+let ctx = canvas.getContext('2d');
+
+function abrirCamara() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert('Tu navegador no soporta acceso a la cámara.');
+        return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: true }).then(s => {
+        stream = s;
+        video.srcObject = stream;
+        video.play();
+        document.getElementById('btn-capturar').disabled = false;
+        document.getElementById('btn-repetir').disabled = true;
+        document.getElementById('btn-aceptar').disabled = true;
+        const modal = new bootstrap.Modal(document.getElementById('camaraModal'));
+        modal.show();
+    }).catch(err => {
+        console.error('Error al acceder a la cámara:', err);
+        alert('No se pudo acceder a la cámara. Verifica permisos.');
+    });
+}
+
+function capturar() {
+    if (video.readyState === 4) {
+        // Asegura que el canvas y el video tengan las mismas dimensiones para el dibujo
+        canvas.width = video.videoWidth || 400; // Mejor usar la resolución real del video si es posible
+        canvas.height = video.videoHeight || 600;
+        
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        // Esconde el video y muestra el canvas (o la preview, si la prefieres)
+        video.style.display = 'none';
+        
+        // Ocultamos la preview (si estuviera) y mostramos el canvas con la imagen capturada.
+        preview.style.display = 'none';
+        canvas.style.display = 'block'; 
+        
+        document.getElementById('btn-capturar').disabled = true;
+        document.getElementById('btn-repetir').disabled = false;
+        document.getElementById('btn-aceptar').disabled = false;
+    }
+}
+
+function repetir() {
+    // *** CAMBIO APLICADO AQUÍ ***
+    // Oculta el canvas y muestra el video de nuevo
+    canvas.style.display = 'none';
+    preview.style.display = 'none';
+    video.style.display = 'block';
+    
+    document.getElementById('btn-capturar').disabled = false;
+    document.getElementById('btn-repetir').disabled = true;
+    document.getElementById('btn-aceptar').disabled = true;
+}
+
+function aceptar() {
+    canvas.toBlob(blob => {
+        let file = new File([blob], 'etiqueta.png', { type: 'image/png' });
+        let dt = new DataTransfer();
+        dt.items.add(file);
+        document.getElementById('etiqueta-input').files = dt.files;
+        const modal = bootstrap.Modal.getInstance(document.getElementById('camaraModal'));
+        modal.hide();
+        if (stream) stream.getTracks().forEach(track => track.stop());
+    });
+}
+
+function mostrarImagen(src) {
+    document.getElementById('imagenGrande').src = src;
+    const modal = new bootstrap.Modal(document.getElementById('imagenModal'));
+    modal.show();
+}
+
+function agregarMensajera() {
+    // Removed
+}
+
+function agregarEmpresa() {
+    let nuevaEmpresa = prompt('Introduce el nombre de la nueva empresa de mensajería:');
+    if (nuevaEmpresa && nuevaEmpresa.trim()) {
+        nuevaEmpresa = nuevaEmpresa.trim();
+        let empresas = JSON.parse(localStorage.getItem('empresas')) || [];
+        if (!empresas.includes(nuevaEmpresa)) {
+            empresas.push(nuevaEmpresa);
+            localStorage.setItem('empresas', JSON.stringify(empresas));
+            // Agregar al datalist
+            let datalist = document.getElementById('empresas-list');
+            let option = document.createElement('option');
+            option.value = nuevaEmpresa;
+            datalist.appendChild(option);
+        } else {
+            alert('La empresa ya existe.');
+        }
+    }
+}
+
+// Load empresas from localStorage on page load
+window.onload = function() {
+    let empresas = JSON.parse(localStorage.getItem('empresas')) || [];
+    let datalist = document.getElementById('empresas-list');
+    empresas.forEach(emp => {
+        let option = document.createElement('option');
+        option.value = emp;
+        datalist.appendChild(option);
+    });
+};
+
+document.getElementById('camaraModal').addEventListener('show.bs.modal', function () {
+    this.removeAttribute('aria-hidden');
+});
+
+document.getElementById('camaraModal').addEventListener('hidden.bs.modal', function () {
+    this.setAttribute('aria-hidden', 'true');
+    if (stream) stream.getTracks().forEach(track => track.stop());
+});
+</script>
+{% endblock %}
+

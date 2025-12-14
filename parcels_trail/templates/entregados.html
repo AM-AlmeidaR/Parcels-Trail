@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Paquetes Entregados{% endblock %}
+
+{% block content %}
+<h1 class="mb-4 text-center">Paquetes Entregados</h1>
+
+<!-- Filtros -->
+<form method="get" class="row g-3 mb-4" id="filter-form">
+    <div class="col-md-3">
+        <input type="text" name="q" class="form-control" placeholder="Buscar en comentarios" value="{{ request.GET.q }}">
+    </div>
+    <div class="col-md-3">
+        <select name="empresa" class="form-control">
+            <option value="">Todas las empresas</option>
+            {% for emp in empresas %}
+            <option value="{{ emp }}" {% if request.GET.empresa == emp %}selected{% endif %}>{{ emp }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <input type="date" name="desde" class="form-control" value="{{ request.GET.desde }}">
+    </div>
+    <div class="col-md-3">
+        <input type="date" name="hasta" class="form-control" value="{{ request.GET.hasta }}">
+    </div>
+</form>
+<div class="row justify-content-center mb-4">
+    <div class="col-md-2">
+        <button type="submit" form="filter-form" class="btn btn-primary w-100">Filtrar</button>
+    </div>
+    <div class="col-md-2">
+        <a href="{% url 'entregados' %}" class="btn btn-secondary w-100">Limpiar Filtros</a>
+    </div>
+</div>
+
+<!-- Tabla -->
+<table class="table table-bordered table-hover">
+    <thead class="table-light">
+        <tr>
+            <th>ID</th>
+            <th>Etiqueta</th>
+            <th>Firma</th>
+            <th>Receptor</th>
+            <th>Comentarios recepción</th>
+            <th>Empresa</th>
+            <th>Fecha recepción</th>
+            <th>Fecha entrega</th>
+            <th>Detalle</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in paquetes %}
+        <tr>
+            <td>{{ p.id }}</td>
+            <td><img src="{{ p.etiqueta.url }}" width="60"></td>
+            <td>{% if p.firma %}<img src="{{ p.firma.url }}" width="60">{% else %}Sin firma{% endif %}</td>
+            <td>{{ p.receptor }}</td>
+            <td>{{ p.comentarios_recepcion }}</td>
+            <td>{{ p.empresa }}</td>
+            <td>{{ p.fecha_recepcion }}</td>
+            <td>{{ p.fecha_entrega }}</td>
+            <td><a href="{% url 'detalle' p.id %}" class="btn btn-sm btn-info">Ver</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9">No hay paquetes entregados</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

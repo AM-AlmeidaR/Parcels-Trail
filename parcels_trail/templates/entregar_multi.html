@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block title %}Entrega de Paquetes{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Entrega de Paquetes Seleccionados</h1>
+
+<h2>Paquetes a entregar:</h2>
+<ul class="list-group mb-4">
+    {% for paquete in paquetes %}
+    <li class="list-group-item">
+        <strong>ID:</strong> {{ paquete.id }} | <strong>Empresa:</strong> {{ paquete.empresa }} | <strong>Comentarios:</strong> {{ paquete.comentarios_recepcion }}
+        <br><img src="{{ paquete.etiqueta.url }}" width="50" height="50" alt="Etiqueta">
+    </li>
+    {% empty %}
+    <li class="list-group-item">No hay paquetes seleccionados.</li>
+    {% endfor %}
+</ul>
+
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="mb-3">
+        <label class="form-label">Nombre del receptor</label>
+        <input type="text" name="receptor" class="form-control" required>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Comentarios de entrega</label>
+        <textarea name="comentarios_entrega" class="form-control"></textarea>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Firma (una sola para todos los paquetes)</label>
+        <div class="mb-2">
+            <canvas id="firma-canvas" width="400" height="200" style="border:1px solid #000; touch-action: none;"></canvas>
+        </div>
+        <div class="mb-2">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="limpiarFirma()">Limpiar Firma</button>
+        </div>
+        <input type="file" name="firma" class="form-control" accept="image/*">
+        <small class="form-text text-muted">Dibuja tu firma en el canvas arriba o sube una imagen.</small>
+    </div>
+    <button type="submit" class="btn btn-success">Confirmar entrega de todos</button>
+</form>
+
+<script>
+let canvas = document.getElementById('firma-canvas');
+let ctx = canvas.getContext('2d');
+let drawing = false;
+
+ctx.lineWidth = 2;
+ctx.lineCap = 'round';
+ctx.strokeStyle = '#000';
+
+// Eventos para mouse
+canvas.addEventListener('mousedown', startDrawing);
+canvas.addEventListener('mousemove', draw);
+canvas.addEventListener('mouseup', stopDrawing);
+canvas.addEventListener('mouseout', stopDrawing);
+
+// Eventos para touch
+canvas.addEventListener('touchstart', startDrawingTouch);
+canvas.addEventListener('touchmove', drawTouch);
+canvas.addEventListener('touchend', stopDrawing);
+
+function startDrawing(e) {
+    drawing = true;
+    ctx.beginPath();
+    ctx.moveTo(e.offsetX, e.offsetY);
+}
+
+function draw(e) {
+    if (!drawing) return;
+    ctx.lineTo(e.offsetX, e.offsetY);
+    ctx.stroke();
+}
+
+function stopDrawing() {
+    drawing = false;
+}
+
+function startDrawingTouch(e) {
+    e.preventDefault();
+    let touch = e.touches[0];
+    let rect = canvas.getBoundingClientRect();
+    let x = touch.clientX - rect.left;
+    let y = touch.clientY - rect.top;
+    drawing = true;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+}
+
+function drawTouch(e) {
+    e.preventDefault();
+    if (!drawing) return;
+    let touch = e.touches[0];
+    let rect = canvas.getBoundingClientRect();
+    let x = touch.clientX - rect.left;
+    let y = touch.clientY - rect.top;
+    ctx.lineTo(x, y);
+    ctx.stroke();
+}
+
+function limpiarFirma() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+// Al enviar el form, si no hay file, usar canvas
+document.querySelector('form').addEventListener('submit', function(e) {
+    let fileInput = document.querySelector('input[name="firma"]');
+    if (!fileInput.files.length) {
+        e.preventDefault(); // Prevenir submit hasta que se convierta
+        canvas.toBlob(function(blob) {
+            let file = new File([blob], 'firma.png', { type: 'image/png' });
+            let dt = new DataTransfer();
+            dt.items.add(file);
+            fileInput.files = dt.files;
+            document.querySelector('form').submit(); // Submit después
+        });
+    }
+});
+</script>
+{% endblock %}

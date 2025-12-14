@@ -1,0 +1,15 @@
+# Archivos/Carpetas generados por el sistema operativo
+.DS_Store
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Django
+media/
+db.sqlite3
+/static/ # Si usas collectstatic localmente
+

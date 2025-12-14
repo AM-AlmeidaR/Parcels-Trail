@@ -1,0 +1,93 @@
+/* Estilos generales */
+body {
+    background-color: #f8f9fa;
+    /* gris claro */
+    font-family: "Segoe UI",Arial,sans-serif;
+    color: #333;
+}
+
+/* Navbar */
+.navbar-brand {
+    font-weight: bold;
+    font-size: 1.2rem;
+}
+
+.nav-link {
+    color: #ddd !important;
+}
+
+.nav-link:hover {
+    color: #fff !important;
+}
+
+/* Encabezados */
+h1,
+h2,
+h3 {
+    color: #212529;
+    margin-bottom: 1rem;
+
+}
+
+/* Tablas */
+.table {
+    background-color: #fff;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.table th {
+    background-color: #343a40;
+    color: #fff;
+    text-align: center;
+}
+
+.table td {
+    vertical-align: middle;
+    text-align: center;
+}
+
+/* Formularios */
+.form-label {
+    font-weight: 500;
+}
+
+.form-control {
+    border-radius: 6px;
+}
+
+/* Botones */
+.btn-primary {
+    background-color: #0069d9;
+
+    border: none;
+}
+
+.btn-primary:hover {
+    background-color: #0056b3;
+}
+
+.btn-success {
+    background-color: #28a745;
+    border: none;
+}
+
+.btn-success:hover {
+    background-color: #218838;
+}
+
+.btn-info {
+    background-color: #17a2b8;
+    border: none;
+}
+
+.btn-info:hover {
+    background-color: #117a8b;
+}
+
+/* Footer */
+footer {
+    border-top: 3px solid #ddd;
+    margin-top: 2rem;
+    color: #666;
+}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Detalle del Paquete{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Detalle del Paquete</h1>
+
+<div class="card">
+    <div class="card-body">
+        <h5 class="card-title">Paquete ID: {{ paquete.id }}</h5>
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <p><strong>Etiqueta:</strong></p>
+                <img src="{{ paquete.etiqueta.url }}" alt="Etiqueta" class="img-fluid border"
+                    style="max-width:200px;">
+            </div>
+            <div class="col-md-6">
+                <p><strong>Firma:</strong></p>
+                {% if paquete.firma %}
+                <img src="{{ paquete.firma.url }}" alt="Firma" class="img-fluid border"
+                    style="max-width:200px;">
+                {% else %}
+                <p>Sin firma</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <p><strong>Receptor:</strong> {{ paquete.receptor }}</p>
+        <p><strong>Comentarios recepción:</strong> {{ paquete.comentarios_recepcion }}</p>
+        <p><strong>Comentarios entrega:</strong> {{ paquete.comentarios_entrega }}</p>
+        <p><strong>Fecha recepción:</strong> {{ paquete.fecha_recepcion }}</p>
+        <p><strong>Fecha entrega:</strong> {{ paquete.fecha_entrega }}</p>
+    </div>
+</div>
+
+<div class="mt-4">
+    <a href="{% url 'entregados' %}" class="btn btn-secondary">Volver al listado</a>
+</div>
+{% endblock %}
